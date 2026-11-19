@@ -40,4 +40,4 @@
 | [0029](0029-playback-route-lyrics-offset.md) | 按播放器与输出设备设置歌词偏移 | Implemented |
 | [draft](draft-split-lyricsx-foundation.md) | 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头 | Draft |
 | [draft](draft-apple-music-token-status.md) | 实验室页显示 Apple Music token 是否有效 | Accepted |
-| [draft](draft-lyrics-latin-transliteration.md) | 桌面歌词的韩语和西里尔字母拉丁转写 | Draft |
+| [draft](draft-lyrics-latin-transliteration.md) | 桌面歌词的韩语和西里尔字母拉丁转写 | Accepted |
