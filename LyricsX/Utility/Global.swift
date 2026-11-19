@@ -178,6 +178,8 @@ extension UserDefaults.DefaultsKeys {
     static let desktopLyricsEnableFurigana = Key<Bool>("DesktopLyricsEnableFurigana")
     static let desktopLyricsUseSourceKana = Key<Bool>("DesktopLyricsUseSourceKana")
     static let desktopLyricsEnableRomajin = Key<Bool>("DesktopLyricsEnableRomajin")
+    static let desktopLyricsEnableKoreanLatin = Key<Bool>("DesktopLyricsEnableKoreanLatin")
+    static let desktopLyricsEnableCyrillicLatin = Key<Bool>("DesktopLyricsEnableCyrillicLatin")
 
     static let desktopLyricsFontName = Key<String>("DesktopLyricsFontName")
     static let desktopLyricsFontSize = Key<Int>("DesktopLyricsFontSize")

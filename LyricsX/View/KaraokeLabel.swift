@@ -33,6 +33,22 @@ class KaraokeLabel: NSTextField {
         }
     }
 
+    @objc dynamic var drawKoreanLatin = false {
+        didSet {
+            guard oldValue != drawKoreanLatin else { return }
+            clearCache()
+            invalidateIntrinsicContentSize()
+        }
+    }
+
+    @objc dynamic var drawCyrillicLatin = false {
+        didSet {
+            guard oldValue != drawCyrillicLatin else { return }
+            clearCache()
+            invalidateIntrinsicContentSize()
+        }
+    }
+
     var isInJapaneseLyrics = false {
         didSet {
             guard isInJapaneseLyrics != oldValue else { return }
@@ -96,6 +112,8 @@ class KaraokeLabel: NSTextField {
         let isJapaneseLine = hasJapaneseText && string.dominantLanguage == "ja"
         let shouldDrawFurigana = drawFurigana && hasJapaneseText
         let shouldDrawRomajin = drawRomajin && hasJapaneseText
+        let otherScriptSpans = shouldDrawRomajin || drawKoreanLatin || drawCyrillicLatin
+            ? LyricLatinTransliteration.spans(in: content) : []
         let didApplySourceFurigana = drawFurigana
             && useSourceFurigana
             && sourceFurigana.map { addSourceFurigana($0, to: attrString, content: content) } == true
@@ -110,7 +128,9 @@ class KaraokeLabel: NSTextField {
             tokenRanges = [string.fullRange]
         }
         let locale = hasJapaneseText ? CFLocale.from(NSLocale(localeIdentifier: "ja")) : nil
-        romajinAnnotations = []
+        romajinAnnotations = otherScriptSpans.compactMap {
+            $0.annotation(in: string, korean: drawKoreanLatin, cyrillic: drawCyrillicLatin)
+        }
         for range in tokenRanges {
             let tokenRange = CFRange(location: range.location, length: range.length)
             let tokenizer = CFStringTokenizer.create(string: .from(string), range: tokenRange, locale: locale)
@@ -131,11 +151,13 @@ class KaraokeLabel: NSTextField {
                         attrString.addAttribute(.cf(.ctRubyAnnotation), value: annotation, range: range)
                     }
                 }
-                if shouldDrawRomajin, let (romajin, range) = tokenizer.currentRomanjiAnnotation(in: string) {
+                if shouldDrawRomajin, let (romajin, range) = tokenizer.currentRomanjiAnnotation(in: string),
+                   !otherScriptSpans.contains(where: { NSIntersectionRange($0.range, range).length > 0 }) {
                     romajinAnnotations.append((romajin as String, range))
                 }
             }
         }
+        romajinAnnotations.sort { $0.1.location < $1.1.location }
         textColor?.do { attrString.addAttributes([.foregroundColor: $0], range: attrString.fullRange) }
         _attrString = attrString
         return attrString
@@ -353,7 +375,7 @@ class KaraokeLabel: NSTextField {
 
     @discardableResult
     private func drawRomajiAnnotations(in context: CGContext?, frame: CTFrame) -> CGRect {
-        guard drawRomajin, !romajinAnnotations.isEmpty else { return .null }
+        guard !romajinAnnotations.isEmpty else { return .null }
 
         var annotationBounds = CGRect.null
 

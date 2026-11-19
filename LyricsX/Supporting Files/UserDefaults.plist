@@ -24,6 +24,10 @@
 	<false/>
 	<key>DesktopLyricsUseSourceKana</key>
 	<true/>
+	<key>DesktopLyricsEnableKoreanLatin</key>
+	<false/>
+	<key>DesktopLyricsEnableCyrillicLatin</key>
+	<false/>
 	<key>DesktopLyricsFontName</key>
 	<string>Optima-Regular</string>
 	<key>DesktopLyricsFontSize</key>

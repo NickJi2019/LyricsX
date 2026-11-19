@@ -77,6 +77,8 @@ class KaraokeLyricsWindowController: NSWindowController {
         lyricsView.bind(\.drawFurigana, withDefaultName: .desktopLyricsEnableFurigana, options: [.nullPlaceholder: false])
         lyricsView.bind(\.useSourceFurigana, withDefaultName: .desktopLyricsUseSourceKana, options: [.nullPlaceholder: true])
         lyricsView.bind(\.drawRomajin, withDefaultName: .desktopLyricsEnableRomajin, options: [.nullPlaceholder: false])
+        lyricsView.bind(\.drawKoreanLatin, withDefaultName: .desktopLyricsEnableKoreanLatin, options: [.nullPlaceholder: false])
+        lyricsView.bind(\.drawCyrillicLatin, withDefaultName: .desktopLyricsEnableCyrillicLatin, options: [.nullPlaceholder: false])
 
         let negateOption = [NSBindingOption.valueTransformerName: NSValueTransformerName.negateBooleanTransformerName]
         window?.contentView?.bind(.hidden, withDefaultName: .desktopLyricsEnabled, options: negateOption)
@@ -129,6 +131,8 @@ class KaraokeLyricsWindowController: NSWindowController {
         .desktopLyricsEnableFurigana,
         .desktopLyricsUseSourceKana,
         .desktopLyricsEnableRomajin,
+        .desktopLyricsEnableKoreanLatin,
+        .desktopLyricsEnableCyrillicLatin,
         .desktopLyricsFontName,
         .desktopLyricsFontSize,
         .desktopLyricsFontNameFallback,

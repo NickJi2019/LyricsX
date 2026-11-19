@@ -1590,6 +1590,8 @@
                                     <gridRow yPlacement="fill" topPadding="5" id="qxK-7k-u6w"/>
                                     <gridRow yPlacement="fill" topPadding="5" id="source-Kana-Row"/>
                                     <gridRow yPlacement="fill" topPadding="5" id="new-Romajin-Row"/>
+                                    <gridRow yPlacement="fill" topPadding="5" id="new-KoreanLatin-Row"/>
+                                    <gridRow yPlacement="fill" topPadding="5" id="new-CyrillicLatin-Row"/>
                                     <gridRow yPlacement="fill" topPadding="5" id="es4-R9-etL"/>
                                     <gridRow yPlacement="fill" topPadding="5" id="6GV-2W-Qb0"/>
                                     <gridRow yPlacement="fill" topPadding="5" id="5Sc-jD-UJ4"/>
@@ -1685,6 +1687,32 @@
                                             </buttonCell>
                                             <connections>
                                                 <binding destination="DdU-cn-wN1" name="value" keyPath="values.DesktopLyricsEnableRomajin" id="new-Romajin-Binding"/>
+                                            </connections>
+                                        </button>
+                                    </gridCell>
+                                    <gridCell row="new-KoreanLatin-Row" column="8ba-lF-U7s" id="new-KoreanLatin-Left"/>
+                                    <gridCell row="new-KoreanLatin-Row" column="4uA-B7-Dvh" id="new-KoreanLatin-Right">
+                                        <button key="contentView" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="new-KoreanLatin-Button">
+                                            <rect key="frame" x="170" y="548" width="320" height="16"/>
+                                            <buttonCell key="cell" type="check" title="Show Korean transliteration" bezelStyle="regularSquare" imagePosition="left" inset="2" id="new-KoreanLatin-Cell">
+                                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                            </buttonCell>
+                                            <connections>
+                                                <binding destination="DdU-cn-wN1" name="value" keyPath="values.DesktopLyricsEnableKoreanLatin" id="new-KoreanLatin-Binding"/>
+                                            </connections>
+                                        </button>
+                                    </gridCell>
+                                    <gridCell row="new-CyrillicLatin-Row" column="8ba-lF-U7s" id="new-CyrillicLatin-Left"/>
+                                    <gridCell row="new-CyrillicLatin-Row" column="4uA-B7-Dvh" id="new-CyrillicLatin-Right">
+                                        <button key="contentView" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="new-CyrillicLatin-Button">
+                                            <rect key="frame" x="170" y="548" width="320" height="16"/>
+                                            <buttonCell key="cell" type="check" title="Show Cyrillic transliteration" bezelStyle="regularSquare" imagePosition="left" inset="2" id="new-CyrillicLatin-Cell">
+                                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                            </buttonCell>
+                                            <connections>
+                                                <binding destination="DdU-cn-wN1" name="value" keyPath="values.DesktopLyricsEnableCyrillicLatin" id="new-CyrillicLatin-Binding"/>
                                             </connections>
                                         </button>
                                     </gridCell>

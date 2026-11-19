@@ -10753,6 +10753,66 @@
         }
       }
     },
+    "new-KoreanLatin-Cell.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"Show Korean transliteration\"; ObjectID = \"new-KoreanLatin-Cell\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "base" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Korean transliteration"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Korean transliteration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示韩语拉丁转写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示韓語拉丁轉寫"
+          }
+        }
+      }
+    },
+    "new-CyrillicLatin-Cell.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"Show Cyrillic transliteration\"; ObjectID = \"new-CyrillicLatin-Cell\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "base" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Cyrillic transliteration"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Cyrillic transliteration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示西里尔字母拉丁转写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示西里爾字母拉丁轉寫"
+          }
+        }
+      }
+    },
     "new-Romajin-Cell.title" : {
       "comment" : "Class = \"NSButtonCell\"; title = \"Automatically generate romaji for Japanese lyrics\"; ObjectID = \"new-Romajin-Cell\";",
       "extractionState" : "extracted_with_value",

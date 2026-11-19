@@ -17,6 +17,8 @@ class KaraokeLyricsView: NSView {
     @objc dynamic var drawFurigana = false
     @objc dynamic var useSourceFurigana = true
     @objc dynamic var drawRomajin = false
+    @objc dynamic var drawKoreanLatin = false
+    @objc dynamic var drawCyrillicLatin = false
 
     @objc dynamic var font = NSFont.labelFont(ofSize: 24) { didSet { updateFontSize() } }
     @objc dynamic var textColor = #colorLiteral(red: 1, green: 1, blue: 1, alpha: 1)
@@ -90,6 +92,8 @@ class KaraokeLyricsView: NSView {
             $0.bind(\.drawFurigana, to: self, withKeyPath: \.drawFurigana)
             $0.bind(\.useSourceFurigana, to: self, withKeyPath: \.useSourceFurigana)
             $0.bind(\.drawRomajin, to: self, withKeyPath: \.drawRomajin)
+            $0.bind(\.drawKoreanLatin, to: self, withKeyPath: \.drawKoreanLatin)
+            $0.bind(\.drawCyrillicLatin, to: self, withKeyPath: \.drawCyrillicLatin)
             $0.sourceFurigana = sourceFurigana
             $0.isInJapaneseLyrics = isInJapaneseLyrics
             $0.alphaValue = 0
