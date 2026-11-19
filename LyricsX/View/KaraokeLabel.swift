@@ -33,6 +33,14 @@ class KaraokeLabel: NSTextField {
         }
     }
 
+    var isInJapaneseLyrics = false {
+        didSet {
+            guard isInJapaneseLyrics != oldValue else { return }
+            clearCache()
+            invalidateIntrinsicContentSize()
+        }
+    }
+
     var sourceFurigana: LyricsLine.Attachments.RangeAttribute? {
         didSet {
             clearCache()
@@ -82,14 +90,13 @@ class KaraokeLabel: NSTextField {
         let attrString = NSMutableAttributedString(attributedString: attributedStringValue)
         let content = attrString.string
         let string = attrString.string as NSString
-        // English-heavy lyrics can be classified as a different language even
-        // when they contain Japanese words. Kana is explicit Japanese evidence.
-        let isJapaneseLine = string.dominantLanguage == "ja"
-        let hasJapaneseText = isJapaneseLine
-            || content.range(of: #"[\p{sc=Hiragana}\p{sc=Katakana}]"#, options: .regularExpression) != nil
+        // A short Han-only line is ambiguous even when the system guesses
+        // Japanese. Use line kana or the original song's Japanese context.
+        let hasJapaneseText = content.containsJapaneseKana || isInJapaneseLyrics
+        let isJapaneseLine = hasJapaneseText && string.dominantLanguage == "ja"
         let shouldDrawFurigana = drawFurigana && hasJapaneseText
         let shouldDrawRomajin = drawRomajin && hasJapaneseText
-        let didApplySourceFurigana = shouldDrawFurigana
+        let didApplySourceFurigana = drawFurigana
             && useSourceFurigana
             && sourceFurigana.map { addSourceFurigana($0, to: attrString, content: content) } == true
         let tokenRanges: [NSRange]

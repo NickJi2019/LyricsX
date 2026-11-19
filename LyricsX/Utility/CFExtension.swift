@@ -9,6 +9,14 @@ extension NSString {
     }
 }
 
+extension String {
+    var containsJapaneseKana: Bool {
+        // Script properties exclude common punctuation and the prolonged sound
+        // mark by itself, while including half-width Katakana letters.
+        range(of: #"[\p{sc=Hiragana}\p{sc=Katakana}]"#, options: .regularExpression) != nil
+    }
+}
+
 extension CFStringTokenizer {
     func currentFuriganaAnnotations(in string: NSString) -> [(NSString, NSRange)] {
         let range = currentTokenRange()

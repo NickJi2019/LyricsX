@@ -15,6 +15,12 @@ extension NSCountedSet {
 }
 
 extension Lyrics {
+    var hasJapaneseContextForKanjiOnlyLines: Bool {
+        // A Han-only song can itself be classified as Japanese. Require kana
+        // in the original lyrics, not in any translation attachments.
+        return metadata.language == "ja" && lines.contains { $0.enabled && $0.content.containsJapaneseKana }
+    }
+
     func recognizeLanguage() {
         var lyricsContent = ""
         var translationContent = ""

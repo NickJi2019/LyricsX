@@ -69,11 +69,14 @@ class KaraokeLyricsView: NSView {
         backgroundView.layer?.cornerRadius = font.pointSize / 2
     }
 
-    private func lyricsLabel(_ content: String, sourceFurigana: LyricsLine.Attachments.RangeAttribute?) -> KaraokeLabel {
+    private func lyricsLabel(
+        _ content: String, sourceFurigana: LyricsLine.Attachments.RangeAttribute?, isInJapaneseLyrics: Bool
+    ) -> KaraokeLabel {
         if let view = contentStackView.subviews.lazy.compactMap({ $0 as? KaraokeLabel }).first(where: { !contentStackView.arrangedSubviews.contains($0) }) {
             view.alphaValue = 0
             view.stringValue = content
             view.sourceFurigana = sourceFurigana
+            view.isInJapaneseLyrics = isInJapaneseLyrics
             view.removeProgressAnimation()
             view.removeFromSuperview()
             return view
@@ -88,6 +91,7 @@ class KaraokeLyricsView: NSView {
             $0.bind(\.useSourceFurigana, to: self, withKeyPath: \.useSourceFurigana)
             $0.bind(\.drawRomajin, to: self, withKeyPath: \.drawRomajin)
             $0.sourceFurigana = sourceFurigana
+            $0.isInJapaneseLyrics = isInJapaneseLyrics
             $0.alphaValue = 0
         }
     }
@@ -96,7 +100,9 @@ class KaraokeLyricsView: NSView {
         _ firstLine: String,
         secondLine: String = "",
         firstLineFurigana: LyricsLine.Attachments.RangeAttribute? = nil,
-        secondLineFurigana: LyricsLine.Attachments.RangeAttribute? = nil
+        secondLineFurigana: LyricsLine.Attachments.RangeAttribute? = nil,
+        hasJapaneseLyricsContext: Bool = false,
+        secondLineIsTranslation: Bool = false
     ) {
         var toBeHide = contentStackView.arrangedSubviews.compactMap { $0 as? KaraokeLabel }
         var toBeShow: [NSTextField] = []
@@ -109,15 +115,21 @@ class KaraokeLyricsView: NSView {
         } else if toBeHide.count == 2, toBeHide[index].stringValue == firstLine {
             displayLine1 = toBeHide[index]
             displayLine1?.sourceFurigana = firstLineFurigana
+            displayLine1?.isInJapaneseLyrics = hasJapaneseLyricsContext
             toBeHide.remove(at: index)
         } else {
-            let label = lyricsLabel(firstLine, sourceFurigana: firstLineFurigana)
+            let label = lyricsLabel(
+                firstLine, sourceFurigana: firstLineFurigana, isInJapaneseLyrics: hasJapaneseLyricsContext
+            )
             displayLine1 = label
             toBeShow.append(label)
         }
 
         if !secondLine.trimmingCharacters(in: .whitespaces).isEmpty {
-            let label = lyricsLabel(secondLine, sourceFurigana: secondLineFurigana)
+            let label = lyricsLabel(
+                secondLine, sourceFurigana: secondLineFurigana,
+                isInJapaneseLyrics: hasJapaneseLyricsContext && !secondLineIsTranslation
+            )
             displayLine2 = label
             toBeShow.append(label)
         } else {

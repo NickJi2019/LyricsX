@@ -239,12 +239,15 @@ class KaraokeLyricsWindowController: NSWindowController {
         // inside the `main.async` block would race with track switching
         // and could mix the old line with the new song's offset.
         let timeDelay = lyrics.adjustedTimeDelay
+        let hasJapaneseLyricsContext = lyrics.hasJapaneseContextForKanjiOnlyLines
         DispatchQueue.main.async {
             self.lyricsView.displayLrc(
                 firstLine,
                 secondLine: secondLine,
                 firstLineFurigana: firstLineFurigana,
-                secondLineFurigana: secondLineFurigana
+                secondLineFurigana: secondLineFurigana,
+                hasJapaneseLyricsContext: hasJapaneseLyricsContext,
+                secondLineIsTranslation: secondLineIsTranslation
             )
             if let upperTextField = self.lyricsView.displayLine1,
                let timetag = lrc.attachments.timetag {
