@@ -97,7 +97,7 @@ class KaraokeLabel: NSTextField {
     }
 
     private var _attrString: NSAttributedString?
-    private var romajinAnnotations: [(String, NSRange)] = []
+    private var romajinAnnotations: [(text: String, range: NSRange, isTransliteration: Bool)] = []
 
     private var attrString: NSAttributedString {
         if let attrString = _attrString {
@@ -129,7 +129,10 @@ class KaraokeLabel: NSTextField {
         }
         let locale = hasJapaneseText ? CFLocale.from(NSLocale(localeIdentifier: "ja")) : nil
         romajinAnnotations = otherScriptSpans.compactMap {
-            $0.annotation(in: string, korean: drawKoreanLatin, cyrillic: drawCyrillicLatin)
+            guard let (text, range) = $0.annotation(
+                in: string, korean: drawKoreanLatin, cyrillic: drawCyrillicLatin
+            ) else { return nil }
+            return (text, range, true)
         }
         for range in tokenRanges {
             let tokenRange = CFRange(location: range.location, length: range.length)
@@ -153,11 +156,11 @@ class KaraokeLabel: NSTextField {
                 }
                 if shouldDrawRomajin, let (romajin, range) = tokenizer.currentRomanjiAnnotation(in: string),
                    !otherScriptSpans.contains(where: { NSIntersectionRange($0.range, range).length > 0 }) {
-                    romajinAnnotations.append((romajin as String, range))
+                    romajinAnnotations.append((romajin as String, range, false))
                 }
             }
         }
-        romajinAnnotations.sort { $0.1.location < $1.1.location }
+        romajinAnnotations.sort { $0.range.location < $1.range.location }
         textColor?.do { attrString.addAttributes([.foregroundColor: $0], range: attrString.fullRange) }
         _attrString = attrString
         return attrString
@@ -202,6 +205,13 @@ class KaraokeLabel: NSTextField {
     /// The bounds size `_ctFrame` was laid out for.
     private var ctFrameLayoutSize: CGSize?
 
+    // Keep horizontal transliteration inside the label backing store. This
+    // is empty for unannotated rows and the existing Japanese ruby/romaji.
+    private var transliterationBottomInset: CGFloat {
+        guard !isVertical, romajinAnnotations.contains(where: \.isTransliteration) else { return 0 }
+        return ((font?.pointSize ?? 24) * 0.45 + 1).rounded(.up)
+    }
+
     private func ctFrame(_ dirtyRect: NSRect? = nil) -> CTFrame {
         // The layout fits the text into the label's bounds, so it only holds
         // for the size it was made at. A new or reused label draws once at its
@@ -219,8 +229,10 @@ class KaraokeLabel: NSTextField {
         let framesetter = CTFramesetter.create(attributedString: attrString)
         // A partial repaint must use the same layout as the progress mask.
         let layoutSize = bounds.size
-        let (suggestSize, fitRange) = framesetter.suggestFrameSize(constraints: layoutSize, frameAttributes: frameAttr)
-        let path = CGPath(rect: CGRect(origin: .zero, size: suggestSize), transform: nil)
+        let inset = transliterationBottomInset
+        let constraints = CGSize(width: layoutSize.width, height: max(0, layoutSize.height - inset))
+        let (suggestSize, fitRange) = framesetter.suggestFrameSize(constraints: constraints, frameAttributes: frameAttr)
+        let path = CGPath(rect: CGRect(origin: CGPoint(x: 0, y: inset), size: suggestSize), transform: nil)
         let ctFrame = framesetter.frame(stringRange: fitRange, path: path, frameAttributes: frameAttr)
         _ctFrame = ctFrame
         ctFrameLayoutSize = layoutSize
@@ -232,7 +244,9 @@ class KaraokeLabel: NSTextField {
         let frameAttr: [CTFrame.AttributeKey: Any] = [.progression: progression.rawValue as NSNumber]
         let framesetter = CTFramesetter.create(attributedString: attrString)
         let constraints = CGSize(width: CGFloat.infinity, height: .infinity)
-        return framesetter.suggestFrameSize(constraints: constraints, frameAttributes: frameAttr).size
+        var size = framesetter.suggestFrameSize(constraints: constraints, frameAttributes: frameAttr).size
+        size.height += transliterationBottomInset
+        return size
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -283,9 +297,14 @@ class KaraokeLabel: NSTextField {
             return
         }
         var lineBounds = line.bounds()
-        var transform = CGAffineTransform.translate(x: origin.x, y: origin.y)
+        let pathOrigin = CTFrameGetPath(textFrame).boundingBoxOfPath.origin
+        var transform = CGAffineTransform.translate(x: origin.x + pathOrigin.x, y: origin.y + pathOrigin.y)
         if isVertical {
             transform.transform(by: .swap() * .translate(y: -lineBounds.width))
+            transform *= .flip(height: bounds.height)
+        } else if pathOrigin.y > 0 {
+            // With a reserved strip, the body and annotation must both be
+            // converted from Core Text to the overlay's top-down coordinates.
             transform *= .flip(height: bounds.height)
         }
         lineBounds.apply(t: transform)
@@ -373,6 +392,16 @@ class KaraokeLabel: NSTextField {
         CATransaction.commit()
     }
 
+    private func positionedRomanization(
+        _ string: NSAttributedString, x: CGFloat, floor: CGFloat, fontSize: CGFloat, isTransliteration: Bool
+    ) -> (CTLine, CGPoint, CGRect) {
+        let line = CTLineCreateWithAttributedString(string)
+        let ink = CTLineGetBoundsWithOptions(line, [.useGlyphPathBounds])
+        let gap = isTransliteration ? max(fontSize * 0.2, ink.maxY + 1) : fontSize * 0.2
+        let point = CGPoint(x: x, y: floor - gap)
+        return (line, point, ink.applying(.translate(x: point.x, y: point.y)))
+    }
+
     @discardableResult
     private func drawRomajiAnnotations(in context: CGContext?, frame: CTFrame) -> CGRect {
         guard !romajinAnnotations.isEmpty else { return .null }
@@ -380,18 +409,25 @@ class KaraokeLabel: NSTextField {
         var annotationBounds = CGRect.null
 
         let lines = frame.lines
-        let origins = frame.lineOrigins(range: CFRangeMake(0, lines.count))
+        // CTFrame's line origins are relative to the path, which starts
+        // above the reserved transliteration strip in horizontal layout.
+        let pathOrigin = CTFrameGetPath(frame).boundingBoxOfPath.origin
+        let origins = frame.lineOrigins(range: CFRangeMake(0, lines.count)).map {
+            CGPoint(x: $0.x + pathOrigin.x, y: $0.y + pathOrigin.y)
+        }
         var annotationIndex = 0
 
         // 处理每行和每个 glyph run
         for (line, origin) in zip(lines, origins) {
+            var lineDescent: CGFloat = 0
+            CTLineGetTypographicBounds(line, nil, &lineDescent, nil)
             let runs = line.glyphRuns
             for run in runs {
                 let range = run.stringRange
                 var subIndex = 0
 
                 while annotationIndex + subIndex < romajinAnnotations.count {
-                    let (romajin, annotationRange) = romajinAnnotations[annotationIndex + subIndex]
+                    let (romajin, annotationRange, isTransliteration) = romajinAnnotations[annotationIndex + subIndex]
                     if NSRange(location: range.location, length: range.length).contains(annotationRange.location) {
                         var ascent: CGFloat = 0
                         var descent: CGFloat = 0
@@ -411,7 +447,7 @@ class KaraokeLabel: NSTextField {
                         )
 
                         let fontSize = font?.pointSize ?? 24
-                        var rubyFontSize = fontSize * 0.3
+                        var rubyFontSize = fontSize * (isTransliteration ? 0.4 : 0.3)
                         let rubyFontBase = NSFont.systemFont(ofSize: rubyFontSize)
                         let rubyAttrBase: [NSAttributedString.Key: Any] = [
                             .foregroundColor: textColor ?? .black,
@@ -434,13 +470,11 @@ class KaraokeLabel: NSTextField {
 
                         let glyphWidth = glyphBounds.width
                         let xOffset = (glyphWidth - rubyWidth) / 2
-                        let rubyPoint = CGPoint(
-                            x: glyphBounds.minX + xOffset,
-                            y: glyphBounds.minY - fontSize * 0.2
+                        let (rubyLine, rubyPoint, inkBounds) = positionedRomanization(
+                            rubyString, x: glyphBounds.minX + xOffset,
+                            floor: isTransliteration ? origin.y - lineDescent : glyphBounds.minY,
+                            fontSize: fontSize, isTransliteration: isTransliteration
                         )
-                        let rubyLine = CTLineCreateWithAttributedString(rubyString)
-                        let inkBounds = CTLineGetBoundsWithOptions(rubyLine, [.useGlyphPathBounds])
-                            .applying(.translate(x: rubyPoint.x, y: rubyPoint.y))
                         annotationBounds = annotationBounds.union(inkBounds)
                         if let context = context {
                             context.textPosition = rubyPoint
@@ -458,7 +492,7 @@ class KaraokeLabel: NSTextField {
 
         // 处理剩余的 annotations
         while annotationIndex < romajinAnnotations.count {
-            let (romajin, _) = romajinAnnotations[annotationIndex]
+            let (romajin, _, isTransliteration) = romajinAnnotations[annotationIndex]
             if let lastLine = lines.last, let lastOrigin = origins.last, let lastRun = lastLine.glyphRuns.last {
                 var ascent: CGFloat = 0
                 var descent: CGFloat = 0
@@ -473,10 +507,13 @@ class KaraokeLabel: NSTextField {
                 )
 
                 let fontSize = font?.pointSize ?? 24
-                var rubyFontSize = fontSize * 0.3
-                let rubyAttrBase: [NSAttributedString.Key: Any] = [
+                var rubyFontSize = fontSize * (isTransliteration ? 0.4 : 0.3)
+                var rubyAttrBase: [NSAttributedString.Key: Any] = [
                     .foregroundColor: textColor ?? .black,
                 ]
+                if isTransliteration {
+                    rubyAttrBase[.font] = NSFont.systemFont(ofSize: rubyFontSize)
+                }
                 var rubyString = NSAttributedString(string: romajin, attributes: rubyAttrBase)
                 var rubyWidth = rubyString.size().width
                 let maxWidth = glyphBounds.width
@@ -494,13 +531,13 @@ class KaraokeLabel: NSTextField {
 
                 let glyphWidth = glyphBounds.width
                 let xOffset = (glyphWidth - rubyWidth) / 2
-                let rubyPoint = CGPoint(
-                    x: glyphBounds.minX + xOffset,
-                    y: glyphBounds.minY - 0.2 * fontSize
+                var lineDescent: CGFloat = 0
+                CTLineGetTypographicBounds(lastLine, nil, &lineDescent, nil)
+                let (rubyLine, rubyPoint, inkBounds) = positionedRomanization(
+                    rubyString, x: glyphBounds.minX + xOffset,
+                    floor: isTransliteration ? lastOrigin.y - lineDescent : glyphBounds.minY,
+                    fontSize: fontSize, isTransliteration: isTransliteration
                 )
-                let rubyLine = CTLineCreateWithAttributedString(rubyString)
-                let inkBounds = CTLineGetBoundsWithOptions(rubyLine, [.useGlyphPathBounds])
-                    .applying(.translate(x: rubyPoint.x, y: rubyPoint.y))
                 annotationBounds = annotationBounds.union(inkBounds)
                 if let context = context {
                     context.textPosition = rubyPoint
